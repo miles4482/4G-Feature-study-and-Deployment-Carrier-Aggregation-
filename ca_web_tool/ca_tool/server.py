@@ -20,10 +20,18 @@ app.config['MAX_CONTENT_LENGTH'] = None
 
 
 def _job_dir(job_id):
-    base = Path(os.environ.get('CA_TOOL_JOBS', Path.home() / 'CA_Trace_Jobs'))
+    base = Path(os.environ.get('CA_TOOL_JOBS', '/tmp/ca_trace_jobs'))
     path = base / job_id
     path.mkdir(parents=True, exist_ok=True)
     return path
+
+
+def _local_request():
+    return request.remote_addr in ('127.0.0.1', '::1')
+
+
+def _valid_job(job_id):
+    return bool(job_id) and len(job_id) == 32 and all(ch in '0123456789abcdef' for ch in job_id)
 
 
 def _set_job(job_id, **fields):
@@ -57,6 +65,8 @@ def index():
 
 @app.post('/api/folder')
 def start_folder():
+    if not _local_request():
+        return jsonify({'error': 'Folder path works only when this tool is open on the same computer. Upload the files instead.'}), 403
     payload = request.get_json(force=True, silent=True) or {}
     folder = (payload.get('folder') or '').strip()
     if not folder:
@@ -85,6 +95,8 @@ def upload_chunk():
     job_id = request.headers.get('X-Job-Id', '')
     name = request.headers.get('X-File-Name', '')
     index = request.headers.get('X-Chunk-Index', '0')
+    if not _valid_job(job_id):
+        return jsonify({'error': 'Upload job is not open.'}), 400
     with LOCK:
         job = JOBS.get(job_id)
     if not job or job.get('status') != 'uploading':
@@ -104,6 +116,8 @@ def upload_finish_file():
     payload = request.get_json(force=True, silent=True) or {}
     job_id = payload.get('job')
     name = payload.get('name') or ''
+    if not _valid_job(job_id):
+        return jsonify({'error': 'Upload job is not open.'}), 400
     with LOCK:
         job = JOBS.get(job_id)
     if not job or job.get('status') != 'uploading':
@@ -124,6 +138,8 @@ def upload_finish_file():
 def upload_finish():
     payload = request.get_json(force=True, silent=True) or {}
     job_id = payload.get('job')
+    if not _valid_job(job_id):
+        return jsonify({'error': 'Upload job is not open.'}), 400
     with LOCK:
         job = JOBS.get(job_id)
     if not job or job.get('status') != 'uploading':
@@ -137,6 +153,8 @@ def upload_finish():
 
 @app.get('/api/jobs/<job_id>')
 def job_status(job_id):
+    if not _valid_job(job_id):
+        return jsonify({'error': 'Job not found'}), 404
     with LOCK:
         job = JOBS.get(job_id)
         if not job:
@@ -152,6 +170,8 @@ def job_status(job_id):
 
 @app.get('/api/jobs/<job_id>/download')
 def job_download(job_id):
+    if not _valid_job(job_id):
+        return jsonify({'error': 'Report is not ready'}), 404
     with LOCK:
         job = JOBS.get(job_id)
     if not job or job.get('status') != 'done':
@@ -161,6 +181,6 @@ def job_download(job_id):
 
 
 def main():
-    host = os.environ.get('CA_TOOL_HOST', '127.0.0.1')
-    port = int(os.environ.get('CA_TOOL_PORT', '8765'))
+    host = os.environ.get('CA_TOOL_HOST', '0.0.0.0' if os.environ.get('PORT') else '127.0.0.1')
+    port = int(os.environ.get('PORT') or os.environ.get('CA_TOOL_PORT', '8765'))
     app.run(host=host, port=port, threaded=True)

@@ -20,7 +20,9 @@ def main():
         print(result['report'])
         return
     from ca_tool.server import app
-    app.run(host=args.host, port=args.port, threaded=True)
+    host = args.host
+    port = args.port
+    app.run(host=host, port=port, threaded=True)
 
 
 if __name__ == '__main__':
