@@ -1,0 +1,4 @@
+flask>=3.0
+openpyxl>=3.1
+pycrate>=0.7
+py7zr>=0.20

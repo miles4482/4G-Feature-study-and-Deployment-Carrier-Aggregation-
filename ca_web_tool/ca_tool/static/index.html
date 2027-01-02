@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CA Trace Report</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <p class="eyebrow">Uu trace</p>
+    <h1>CA Trace Report</h1>
+    <p class="lead">Give the tool a folder, a zip, or TMF files. It extracts every archive, assesses every file, and writes the Excel report in the same folder.</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Folder on this computer</h2>
+      <p>Use this for any file size and any number of files. The report is written into the folder you name.</p>
+      <form id="folder-form">
+        <label for="folder">Folder or file path</label>
+        <input id="folder" name="folder" type="text" placeholder="/path/to/trace-folder" autocomplete="off">
+        <button type="submit">Build report from folder</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Upload files</h2>
+      <p>Drop a zip, a TMF file, or several files. Upload size and file count are not capped by this tool. The Excel report is written in the job folder beside the uploaded files.</p>
+      <div id="drop" class="drop">Drop files here, or choose files</div>
+      <input id="files" type="file" multiple>
+      <button id="upload" type="button">Build report from upload</button>
+      <ul id="file-list"></ul>
+    </section>
+
+    <section class="card" id="status-card" hidden>
+      <h2>Progress</h2>
+      <p id="status-text">Waiting</p>
+      <ol id="log"></ol>
+      <div id="result" hidden>
+        <p id="result-path"></p>
+        <a id="download" class="button" href="#">Download Excel report</a>
+      </div>
+    </section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
